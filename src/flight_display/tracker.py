@@ -400,27 +400,110 @@ class AircraftTracker:
 
         return title + table + footer
 
-    def run_display(self, update_interval: int = 10):
-        """Run the continuous display"""
+    def run_display(
+        self,
+        update_interval: int = 10,
+        show_map: bool = False,
+        show_web_map: bool = False,
+        map_only: bool = False,
+        compact_map: bool = False,
+        basic_map: bool = False,
+    ):
+        """Run the continuous display with optional map features"""
+        from .map_display import MapDisplay
+
         print("Starting Aircraft Tracker...")
         print(
             f"Monitoring aircraft within {self.radius_km}km of {self.lat:.4f}, {self.lon:.4f}"
         )
+
+        # Initialize map display if needed
+        map_display = None
+        if show_map or show_web_map or map_only or compact_map:
+            # Override enhanced mode if basic map is requested
+            if basic_map and hasattr(self.config, "map"):
+                self.config.map.enhanced_mode = False
+            map_display = MapDisplay(self.lat, self.lon, self.radius_km, self.config)
+
+        # Open web map once if requested
+        web_map_file = None
+        if show_web_map:
+            print("🌐 Preparing interactive web map...")
+            # We'll open it after first data fetch
+
         print("Press Ctrl+C to stop\n")
 
         try:
+            first_run = True
             while True:
                 # Clear screen (works on most terminals)
                 print("\033[2J\033[H")
 
                 aircraft_data = self.fetch_aircraft_data()
-                display = self.format_departure_board(aircraft_data)
-                print(display)
 
+                # Open web map on first run if requested
+                if show_web_map and first_run and map_display:
+                    web_map_file = map_display.open_web_map(
+                        aircraft_data, self.location_name
+                    )
+                    print(f"🌐 Interactive map opened in browser")
+                    print(f"📁 Map file: {web_map_file}")
+                    if not map_only:
+                        print("📊 Continuing with live terminal display...\n")
+
+                if map_only and map_display:
+                    # Show only the ASCII map
+                    map_output = map_display.generate_ascii_map(aircraft_data)
+                    print(map_output)
+                elif show_map and map_display:
+                    # Show map followed by departure board
+                    map_output = map_display.generate_ascii_map(aircraft_data)
+                    print(map_output)
+                    print("\n" + "=" * 80 + "\n")
+                    display = self.format_departure_board(aircraft_data)
+                    print(display)
+                elif compact_map and map_display:
+                    # Show compact map alongside departure board
+                    compact_map_output = map_display.display_compact_map(aircraft_data)
+                    departure_board = self.format_departure_board(aircraft_data)
+
+                    # Split both outputs into lines for side-by-side display
+                    map_lines = compact_map_output.split("\n")
+                    board_lines = departure_board.split("\n")
+
+                    # Display them side by side
+                    max_lines = max(len(map_lines), len(board_lines))
+
+                    print(f"{'MAP VIEW':<45} {'DEPARTURE BOARD'}")
+                    print("=" * 45 + " " + "=" * 45)
+
+                    for i in range(max_lines):
+                        map_line = map_lines[i] if i < len(map_lines) else ""
+                        board_line = board_lines[i] if i < len(board_lines) else ""
+
+                        # Remove ANSI codes for width calculation
+                        import re
+
+                        map_clean = re.sub(r"\x1b\[[0-9;]*m", "", map_line)
+
+                        # Pad map line to fixed width
+                        padding = max(0, 45 - len(map_clean))
+                        print(f"{map_line}{' ' * padding} {board_line}")
+                else:
+                    # Standard departure board display
+                    display = self.format_departure_board(aircraft_data)
+                    print(display)
+
+                first_run = False
                 time.sleep(update_interval)
 
         except KeyboardInterrupt:
             print("\nStopping Aircraft Tracker...")
+            if web_map_file:
+                print(f"📁 Web map file saved at: {web_map_file}")
+                print(
+                    "💡 You can bookmark this file to view the last aircraft positions"
+                )
 
     def get_operator_from_callsign(self, callsign: str) -> str:
         """Extract operator from callsign using ICAO airline codes"""

@@ -94,6 +94,34 @@ class DisplayConfig:
 
 
 @dataclass
+class MapConfig:
+    """Map display configuration"""
+
+    # ASCII map dimensions
+    ascii_map_width: int = 80
+    ascii_map_height: int = 24
+    compact_map_width: int = 40
+    compact_map_height: int = 12
+
+    # Map display options
+    show_grid_lines: bool = True
+    show_coordinates: bool = True
+    max_aircraft_on_map: int = 20
+    enhanced_mode: bool = True  # Use enhanced map with arrows and inline details
+
+    # Web map configuration
+    default_zoom_level: int = 10
+    tile_provider: str = "dark"  # Options: "dark", "light", "satellite"
+    auto_refresh_seconds: int = 60
+
+    # Map symbols
+    center_symbol: str = "◉"
+    aircraft_symbol: str = "✈"
+    climb_symbol: str = "↑"
+    descent_symbol: str = "↓"
+
+
+@dataclass
 class ConversionFactors:
     """Unit conversion factors"""
 
@@ -185,6 +213,7 @@ class TrackerConfig:
     api: APIConfig = field(default_factory=APIConfig)
     retry: RetryConfig = field(default_factory=RetryConfig)
     display: DisplayConfig = field(default_factory=DisplayConfig)
+    map: MapConfig = field(default_factory=MapConfig)
     conversion: ConversionFactors = field(default_factory=ConversionFactors)
     aircraft_types: AircraftTypeConfig = field(default_factory=AircraftTypeConfig)
     registration: RegistrationConfig = field(default_factory=RegistrationConfig)

@@ -1,92 +1,149 @@
 {
-	"location": {
-		"default_latitude": 40.7128,
-		"default_longitude": -74.006,
-		"default_location_name": "New York City, NY, USA",
-		"default_radius_km": 50.0
-	},
-	"api": {
-		"opensky_base_url": "https://opensky-network.org/api/states/all",
-		"adsbx_db_base_url": "https://adsbexchange.com/api/dbsearch.php",
-		"ipapi_url": "http://ipapi.co/json/",
-		"httpbin_ip_url": "https://httpbin.org/ip",
-		"ipinfo_base_url": "https://ipinfo.io",
-		"openflights_airlines_url": "https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat",
-		"aircraft_data_timeout": 15,
-		"geolocation_timeout": 10,
-		"airline_codes_timeout": 10,
-		"aircraft_details_timeout": 5
-	},
-	"retry": {
-		"max_retries": 3,
-		"base_delay": 5,
-		"exponential_backoff": true
-	},
-	"display": {
-		"max_aircraft_displayed": 12,
-		"max_callsign_length": 10,
-		"max_operator_length": 18,
-		"operator_truncate_suffix": "...",
-		"high_altitude_threshold": 30000,
-		"medium_altitude_threshold": 10000,
-		"high_climb_threshold": 500,
-		"high_descent_threshold": -500,
-		"low_climb_threshold": 100,
-		"low_descent_threshold": -100,
-		"close_distance_threshold": 10.0,
-		"medium_distance_threshold": 25.0,
-		"departure_board_title": "AIRCRAFT DEPARTURE BOARD",
-		"departure_board_width": 100,
-		"table_format": "fancy_grid",
-		"table_alignment": "center",
-		"default_update_interval": 10
-	},
-	"conversion": {
-		"km_per_degree_lat": 111.0,
-		"earth_radius_km": 6371.0,
-		"meters_to_feet": 3.28084,
-		"ms_to_knots": 1.94384,
-		"ms_to_fpm": 196.85
-	},
-	"aircraft_types": {
-		"type_mappings": {
-			"Boeing 737": "B737",
-			"Boeing 747": "B747",
-			"Boeing 757": "B757",
-			"Boeing 767": "B767",
-			"Boeing 777": "B777",
-			"Boeing 787": "B787",
-			"Airbus A320": "A320",
-			"Airbus A321": "A321",
-			"Airbus A330": "A330",
-			"Airbus A340": "A340",
-			"Airbus A350": "A350",
-			"Airbus A380": "A380",
-			"Embraer": "EMB",
-			"Bombardier": "CRJ",
-			"McDonnell Douglas": "MD"
-		},
-		"model_number_pattern": "[A-Z]\\d{3}",
-		"unknown_aircraft_code": "UNK",
-		"fallback_code_length": 4
-	},
-	"registration": {
-		"registration_patterns": {
-			"N": ["US Registered", "United States"],
-			"G-": ["UK Registered", "United Kingdom"],
-			"D-": ["German Registered", "Germany"],
-			"F-": ["French Registered", "France"],
-			"VT-": ["Indian Registered", "India"],
-			"C-": ["Canadian Registered", "Canada"],
-			"JA": ["Japanese Registered", "Japan"],
-			"HL": ["South Korean Registered", "South Korea"],
-			"VH-": ["Australian Registered", "Australia"],
-			"ZK-": ["New Zealand Registered", "New Zealand"]
-		},
-		"private_callsign_patterns": ["JA", "HL", "VH", "ZK"],
-		"private_registration_patterns": ["G-", "D-", "F-", "I-", "OE-"]
-	},
-	"fetch_online_codes": true,
-	"enable_caching": true,
-	"enable_color_output": true
+  "location": {
+    "default_latitude": 40.7128,
+    "default_longitude": -74.006,
+    "default_location_name": "New York City, NY, USA",
+    "default_radius_km": 50.0
+  },
+  "api": {
+    "opensky_base_url": "https://opensky-network.org/api/states/all",
+    "adsbx_db_base_url": "https://adsbexchange.com/api/dbsearch.php",
+    "ipapi_url": "http://ipapi.co/json/",
+    "httpbin_ip_url": "https://httpbin.org/ip",
+    "ipinfo_base_url": "https://ipinfo.io",
+    "openflights_airlines_url": "https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat",
+    "aircraft_data_timeout": 15,
+    "geolocation_timeout": 10,
+    "airline_codes_timeout": 10,
+    "aircraft_details_timeout": 5
+  },
+  "retry": {
+    "max_retries": 3,
+    "base_delay": 5,
+    "exponential_backoff": true
+  },
+  "display": {
+    "max_aircraft_displayed": 12,
+    "max_callsign_length": 10,
+    "max_operator_length": 18,
+    "operator_truncate_suffix": "...",
+    "high_altitude_threshold": 30000,
+    "medium_altitude_threshold": 10000,
+    "high_climb_threshold": 500,
+    "high_descent_threshold": -500,
+    "low_climb_threshold": 100,
+    "low_descent_threshold": -100,
+    "close_distance_threshold": 10.0,
+    "medium_distance_threshold": 25.0,
+    "departure_board_title": "AIRCRAFT DEPARTURE BOARD",
+    "departure_board_width": 100,
+    "table_format": "fancy_grid",
+    "table_alignment": "center",
+    "default_update_interval": 10
+  },
+  "map": {
+    "ascii_map_width": 80,
+    "ascii_map_height": 24,
+    "compact_map_width": 40,
+    "compact_map_height": 12,
+    "show_grid_lines": true,
+    "show_coordinates": true,
+    "max_aircraft_on_map": 20,
+    "default_zoom_level": 10,
+    "tile_provider": "dark",
+    "auto_refresh_seconds": 60,
+    "center_symbol": "\u25c9",
+    "aircraft_symbol": "\u2708",
+    "climb_symbol": "\u2191",
+    "descent_symbol": "\u2193"
+  },
+  "conversion": {
+    "km_per_degree_lat": 111.0,
+    "earth_radius_km": 6371.0,
+    "meters_to_feet": 3.28084,
+    "ms_to_knots": 1.94384,
+    "ms_to_fpm": 196.85
+  },
+  "aircraft_types": {
+    "type_mappings": {
+      "Boeing 737": "B737",
+      "Boeing 747": "B747",
+      "Boeing 757": "B757",
+      "Boeing 767": "B767",
+      "Boeing 777": "B777",
+      "Boeing 787": "B787",
+      "Airbus A320": "A320",
+      "Airbus A321": "A321",
+      "Airbus A330": "A330",
+      "Airbus A340": "A340",
+      "Airbus A350": "A350",
+      "Airbus A380": "A380",
+      "Embraer": "EMB",
+      "Bombardier": "CRJ",
+      "McDonnell Douglas": "MD"
+    },
+    "model_number_pattern": "[A-Z]\\d{3}",
+    "unknown_aircraft_code": "UNK",
+    "fallback_code_length": 4
+  },
+  "registration": {
+    "registration_patterns": {
+      "N": [
+        "US Registered",
+        "United States"
+      ],
+      "G-": [
+        "UK Registered",
+        "United Kingdom"
+      ],
+      "D-": [
+        "German Registered",
+        "Germany"
+      ],
+      "F-": [
+        "French Registered",
+        "France"
+      ],
+      "VT-": [
+        "Indian Registered",
+        "India"
+      ],
+      "C-": [
+        "Canadian Registered",
+        "Canada"
+      ],
+      "JA": [
+        "Japanese Registered",
+        "Japan"
+      ],
+      "HL": [
+        "South Korean Registered",
+        "South Korea"
+      ],
+      "VH-": [
+        "Australian Registered",
+        "Australia"
+      ],
+      "ZK-": [
+        "New Zealand Registered",
+        "New Zealand"
+      ]
+    },
+    "private_callsign_patterns": [
+      "JA",
+      "HL",
+      "VH",
+      "ZK"
+    ],
+    "private_registration_patterns": [
+      "G-",
+      "D-",
+      "F-",
+      "I-",
+      "OE-"
+    ]
+  },
+  "fetch_online_codes": true,
+  "enable_caching": true,
+  "enable_color_output": true
 }

@@ -10,6 +10,7 @@ from typing import Optional
 
 from .tracker import AircraftTracker
 from .config import TrackerConfig, load_config_from_file, create_example_config
+from .map_display import MapDisplay
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -26,6 +27,11 @@ Examples:
   flight-display --no-online-db               # Skip online airline database
   flight-display --config my-config.json      # Use custom configuration file
   flight-display --create-config              # Create example configuration file
+  flight-display --map                        # Show enhanced ASCII map with departure board
+  flight-display --web-map                    # Open interactive web map
+  flight-display --map-only                   # Show only enhanced ASCII map
+  flight-display --compact-map                # Show compact map with departure board
+  flight-display --basic-map --map            # Show basic ASCII map (numbered aircraft)
 
 Configuration:
   The application supports configuration files for customizing all aspects of the display,
@@ -83,6 +89,36 @@ Configuration:
         type=float,
         default=200,
         help="Maximum search radius for adaptive search (default: 200)",
+    )
+
+    # Map options
+    map_group = parser.add_argument_group("Map Options")
+    map_group.add_argument(
+        "--map",
+        "-m",
+        action="store_true",
+        help="Show ASCII map of aircraft positions",
+    )
+    map_group.add_argument(
+        "--web-map",
+        "-w",
+        action="store_true",
+        help="Open interactive web map in browser",
+    )
+    map_group.add_argument(
+        "--map-only",
+        action="store_true",
+        help="Show only the map (no departure board table)",
+    )
+    map_group.add_argument(
+        "--compact-map",
+        action="store_true",
+        help="Show compact map alongside departure board",
+    )
+    map_group.add_argument(
+        "--basic-map",
+        action="store_true",
+        help="Use basic map mode (numbered aircraft, no inline details)",
     )
 
     # Data options
@@ -289,11 +325,35 @@ def main():
 
         # Start the display
         if not args.quiet:
-            print(f"🎯 Starting display with {args.interval}s update interval...")
+            display_modes = []
+            if args.map_only:
+                display_modes.append("ASCII map only")
+            elif args.map:
+                display_modes.append("ASCII map + departure board")
+            elif args.compact_map:
+                display_modes.append("compact map + departure board")
+            else:
+                display_modes.append("departure board")
+
+            if args.web_map:
+                display_modes.append("interactive web map")
+
+            print(
+                f"🎯 Starting display ({', '.join(display_modes)}) with {args.interval}s update interval..."
+            )
+            if args.web_map:
+                print("🌐 Web map will open in your default browser...")
             print("Press Ctrl+C to stop")
             print()
 
-        tracker.run_display(update_interval=args.interval)
+        tracker.run_display(
+            update_interval=args.interval,
+            show_map=args.map,
+            show_web_map=args.web_map,
+            map_only=args.map_only,
+            compact_map=args.compact_map,
+            basic_map=args.basic_map,
+        )
 
     except KeyboardInterrupt:
         if not args.quiet:
