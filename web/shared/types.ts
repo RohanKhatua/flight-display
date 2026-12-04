@@ -23,7 +23,7 @@ export interface Aircraft {
   squawk: string | null;
 }
 
-export type FeedSource = 'adsb.fi' | 'adsb.lol' | 'opensky';
+export type FeedSource = 'adsb.lol' | 'opensky';
 
 export interface AircraftResponse {
   /** When the feed produced the data, in milliseconds since the epoch. */

@@ -9,7 +9,6 @@ import { useFlights } from './lib/useFlights';
 import { useLocation, type LocateState } from './lib/useLocation';
 
 const SOURCE_NAME: Record<FeedSource, string> = {
-  'adsb.fi': 'adsb.fi',
   'adsb.lol': 'adsb.lol',
   opensky: 'OpenSky Network',
 };
@@ -135,9 +134,8 @@ export function App() {
       <footer className="footer">
         <p>
           Live ADS-B positions from{' '}
-          <a href="https://adsb.fi" target="_blank" rel="noreferrer">adsb.fi</a>, with{' '}
-          <a href="https://adsb.lol" target="_blank" rel="noreferrer">adsb.lol</a> and the{' '}
-          <a href="https://opensky-network.org" target="_blank" rel="noreferrer">OpenSky Network</a> as fallbacks. Routes from{' '}
+          <a href="https://adsb.lol" target="_blank" rel="noreferrer">adsb.lol</a> (ODbL), with the{' '}
+          <a href="https://opensky-network.org" target="_blank" rel="noreferrer">OpenSky Network</a> as a fallback. Routes from{' '}
           <a href="https://www.adsbdb.com" target="_blank" rel="noreferrer">adsbdb</a> are the published schedule and can be out of date.
         </p>
         <p>

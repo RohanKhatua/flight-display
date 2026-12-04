@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Aircraft } from '../shared/types';
+import type { Aircraft } from '../../shared/types';
 import {
   airportShortName,
   buildRows,
@@ -8,7 +8,7 @@ import {
   formatVertical,
   sortRows,
   statusOf,
-} from '../src/lib/board';
+} from '../../src/lib/board';
 
 const base: Aircraft = {
   hex: 'aaaaaa',

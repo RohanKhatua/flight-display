@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bearingDeg, compassPoint, distanceKm, SNAP_PADDING_KM, snap } from '../shared/geo';
+import { bearingDeg, compassPoint, distanceKm, SNAP_PADDING_KM, snap } from '../../shared/geo';
 
 const LHR = { lat: 51.47, lon: -0.454 };
 const JFK = { lat: 40.641, lon: -73.778 };

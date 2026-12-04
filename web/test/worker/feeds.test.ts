@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { adsbFi, adsbLol, openSky, parseAdsbdbRoute, parseReadsbAircraft } from '../worker/feeds';
+import { adsbLol, openSky, parseAdsbdbRoute, parseReadsbAircraft } from '../../worker/feeds';
 
 const center = { lat: 51.47, lon: -0.45 };
 
 describe('readsb feeds', () => {
-  it('builds adsb.fi and adsb.lol URLs with the radius in nautical miles, capped at 250', () => {
-    expect(adsbFi.url(center, 33)).toBe('https://opendata.adsb.fi/api/v2/lat/51.4700/lon/-0.4500/dist/18');
+  it('builds adsb.lol URLs with the radius in nautical miles, capped at 250', () => {
+    expect(adsbLol.url(center, 33)).toBe('https://api.adsb.lol/v2/point/51.4700/-0.4500/18');
     expect(adsbLol.url(center, 1000)).toBe('https://api.adsb.lol/v2/point/51.4700/-0.4500/250');
+  });
+
+  it('sends the adsb.lol key only when one is configured', async () => {
+    expect(await adsbLol.auth!({ ADSB_LOL_API_KEY: 'k' } as Env)).toEqual({ 'x-api-key': 'k' });
+    expect(await adsbLol.auth!({} as Env)).toEqual({});
   });
 
   it('normalises an airborne aircraft', () => {
@@ -53,14 +58,18 @@ describe('readsb feeds', () => {
     expect(parseReadsbAircraft({ hex: '~1a2b3c', lat: 1, lon: 2 })?.hex).toBe('1a2b3c');
   });
 
-  it('reads the feed time in seconds (adsb.fi) or milliseconds (adsb.lol)', () => {
-    expect(adsbFi.parse({ now: 1796385088.5, aircraft: [] }).time).toBe(1796385088500);
+  it('reads the feed time in seconds or milliseconds', () => {
+    expect(adsbLol.parse({ now: 1796385088.5, ac: [] }).time).toBe(1796385088500);
     expect(adsbLol.parse({ now: 1796385088500, ac: [] }).time).toBe(1796385088500);
-    expect(adsbFi.parse({ aircraft: 'nonsense' }).aircraft).toEqual([]);
+    expect(adsbLol.parse({ ac: 'nonsense' }).aircraft).toEqual([]);
   });
 });
 
 describe('OpenSky', () => {
+  it('calls anonymously when no client is configured', async () => {
+    expect(await openSky.auth!({} as Env)).toEqual({});
+  });
+
   it('queries a bounding box around the circle', () => {
     const url = new URL(openSky.url(center, 50));
     expect(Number(url.searchParams.get('lamin'))).toBeCloseTo(51.02, 2);

@@ -65,8 +65,8 @@ export function Details({ row, onClose }: { row: Row; onClose: () => void }) {
         ))}
       </dl>
 
-      <a className="small" href={`https://globe.adsb.fi/?icao=${row.hex}`} target="_blank" rel="noreferrer">
-        Track history on adsb.fi ↗
+      <a className="small" href={`https://adsb.lol/?icao=${row.hex}`} target="_blank" rel="noreferrer">
+        Track on the adsb.lol map ↗
       </a>
     </section>
   );

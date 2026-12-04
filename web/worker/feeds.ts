@@ -1,15 +1,19 @@
 import { boundingBox, KM_PER_NM, type LatLon } from '../shared/geo';
 import type { Aircraft, Airport, FeedSource, FlightRoute } from '../shared/types';
+import { openSkyToken } from './opensky-auth';
 
-/** A feed knows how to build its request URL and parse its response. */
+/** A feed knows how to build its request, authenticate it and parse the response. */
 export interface Feed {
   source: FeedSource;
   url(center: LatLon, radiusKm: number): string;
+  /** Extra request headers, such as an API key, when the Worker has one configured. */
+  auth?(env: Env): Promise<Record<string, string>>;
   parse(body: unknown): { time: number; aircraft: Aircraft[] };
 }
 
 // ---------------------------------------------------------------------------
-// readsb JSON, served by adsb.fi and adsb.lol
+// readsb JSON, served by adsb.lol (and adsb.fi, which the CLI uses; adsb.fi
+// refuses requests from Cloudflare's network, so the Worker doesn't call it)
 
 interface ReadsbAircraft {
   hex?: string;
@@ -74,31 +78,26 @@ function parseReadsb(list: unknown, nowSeconds: unknown) {
   const items = Array.isArray(list) ? (list as ReadsbAircraft[]) : [];
   const time = num(nowSeconds);
   return {
-    // adsb.fi reports seconds, adsb.lol milliseconds.
+    // readsb servers report seconds or milliseconds depending on the endpoint.
     time: time === null ? Date.now() : time > 1e12 ? time : time * 1000,
     aircraft: items.map(parseReadsbAircraft).filter((a): a is Aircraft => a !== null),
   };
 }
 
-/** Both readsb feeds take the radius in nautical miles, capped at 250. */
+/** readsb feeds take the radius in nautical miles, capped at 250. */
 function radiusNm(radiusKm: number): number {
   return Math.min(250, Math.ceil(radiusKm / KM_PER_NM));
 }
 
 const fixed = (n: number) => n.toFixed(4);
 
-export const adsbFi: Feed = {
-  source: 'adsb.fi',
-  url: (c, r) => `https://opendata.adsb.fi/api/v2/lat/${fixed(c.lat)}/lon/${fixed(c.lon)}/dist/${radiusNm(r)}`,
-  parse: (body) => {
-    const b = body as { aircraft?: unknown; now?: unknown };
-    return parseReadsb(b.aircraft, b.now);
-  },
-};
-
 export const adsbLol: Feed = {
   source: 'adsb.lol',
   url: (c, r) => `https://api.adsb.lol/v2/point/${fixed(c.lat)}/${fixed(c.lon)}/${radiusNm(r)}`,
+  // Without a key the limit is 500 requests a day per IP, shared with every
+  // other Worker leaving through the same Cloudflare address.
+  auth: async (env): Promise<Record<string, string>> =>
+    env.ADSB_LOL_API_KEY ? { 'x-api-key': env.ADSB_LOL_API_KEY } : {},
   parse: (body) => {
     const b = body as { ac?: unknown; now?: unknown };
     return parseReadsb(b.ac, b.now);
@@ -149,6 +148,10 @@ export const openSky: Feed = {
     });
     return `https://opensky-network.org/api/states/all?${q}`;
   },
+  auth: async (env): Promise<Record<string, string>> => {
+    const token = await openSkyToken(env);
+    return token ? { authorization: `Bearer ${token}` } : {};
+  },
   parse: (body) => {
     const b = body as { time?: unknown; states?: unknown };
     const states = Array.isArray(b.states) ? (b.states as unknown[][]) : [];
@@ -161,7 +164,7 @@ export const openSky: Feed = {
 };
 
 /** Tried in order until one answers. */
-export const FEEDS: readonly Feed[] = [adsbFi, adsbLol, openSky];
+export const FEEDS: readonly Feed[] = [adsbLol, openSky];
 
 // ---------------------------------------------------------------------------
 // adsbdb flight routes

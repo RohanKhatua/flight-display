@@ -9,9 +9,10 @@ import {
   type RoutesResponse,
 } from '../shared/types';
 import { FEEDS, parseAdsbdbRoute, routeUrl } from './feeds';
+import { dropOpenSkyToken } from './opensky-auth';
 
 const USER_AGENT = 'flight-display-web (+https://github.com/RohanKhatua/flight-display)';
-const UPSTREAM_TIMEOUT_MS = 6000;
+const UPSTREAM_TIMEOUT_MS = 8000;
 
 /** How long one area's aircraft stay fresh at the edge. Feeds update about once a second. */
 const AIRCRAFT_FRESH_S = 8;
@@ -33,7 +34,7 @@ export default {
 
     switch (url.pathname) {
       case '/api/aircraft':
-        return aircraft(url, ctx);
+        return aircraft(url, env, ctx);
       case '/api/routes':
         return routes(url, ctx);
       case '/api/locate':
@@ -50,7 +51,7 @@ export default {
 /** Upstream fetches in progress in this isolate, so simultaneous misses share one. */
 const inFlight = new Map<string, Promise<AircraftResponse | null>>();
 
-async function aircraft(url: URL, ctx: ExecutionContext): Promise<Response> {
+async function aircraft(url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
   const lat = Number(url.searchParams.get('lat'));
   const lon = Number(url.searchParams.get('lon'));
   const radius = Number(url.searchParams.get('radius'));
@@ -72,7 +73,7 @@ async function aircraft(url: URL, ctx: ExecutionContext): Promise<Response> {
 
   let pending = inFlight.get(key);
   if (!pending) {
-    pending = fetchFeeds(center, radius + SNAP_PADDING_KM).finally(() => inFlight.delete(key));
+    pending = fetchFeeds(env, center, radius + SNAP_PADDING_KM).finally(() => inFlight.delete(key));
     inFlight.set(key, pending);
   }
   const data = await pending;
@@ -96,12 +97,13 @@ async function aircraft(url: URL, ctx: ExecutionContext): Promise<Response> {
   return json({ error: 'No flight data source is answering right now.' }, 502);
 }
 
-async function fetchFeeds(center: LatLon, radiusKm: number): Promise<AircraftResponse | null> {
+async function fetchFeeds(env: Env, center: LatLon, radiusKm: number): Promise<AircraftResponse | null> {
   for (const feed of FEEDS) {
     try {
-      const res = await upstream(feed.url(center, radiusKm));
+      const res = await upstream(feed.url(center, radiusKm), (await feed.auth?.(env)) ?? {});
       if (!res.ok) {
         console.warn(`${feed.source} answered ${res.status}`);
+        if (feed.source === 'opensky' && res.status === 401) dropOpenSkyToken();
         continue;
       }
       const { time, aircraft } = feed.parse(await res.json());
@@ -201,9 +203,9 @@ function withClientCaching(res: Response, state: 'HIT' | 'MISS'): Response {
   return out;
 }
 
-function upstream(target: string): Promise<Response> {
+function upstream(target: string, headers: Record<string, string> = {}): Promise<Response> {
   return fetch(target, {
-    headers: { accept: 'application/json', 'user-agent': USER_AGENT },
+    headers: { accept: 'application/json', 'user-agent': USER_AGENT, ...headers },
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
 }
