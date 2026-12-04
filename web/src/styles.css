@@ -1,0 +1,812 @@
+/* Flight Display: an airport departure board. Black board, white type, and
+   taxiway-sign yellow (the aviation accent on rohankhatua.dev) for anything
+   you act on or should look at first. */
+
+:root {
+  --bg: #0b0b0b;
+  --panel: #131313;
+  --tile: #1d1d1d;
+  --tile-edge: #050505;
+  --line: #2b2b2b;
+  --text: #f3f2ec;
+  --muted: #9c9b94;
+  --accent: #ffc400;
+  --on-accent: #0b0b0b;
+  --danger: #ff3b30;
+  --live: #3ccf6e;
+  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --sans: 'Mona Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.18em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  background: var(--tile);
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.875rem;
+}
+
+.page {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+}
+
+/* ---------------------------------------------------------------- masthead */
+
+.masthead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.sign {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 26px;
+  text-decoration: none;
+  transform: rotate(0deg);
+}
+
+.sign span {
+  transform: rotate(-45deg);
+}
+
+.masthead h1 {
+  margin: 0;
+  font-size: clamp(1.35rem, 4vw, 2.1rem);
+  line-height: 1.1;
+  font-weight: 800;
+  font-variation-settings: 'wdth' 112;
+  letter-spacing: -0.01em;
+}
+
+.masthead-title p {
+  margin: 2px 0 0;
+  font-size: 0.95rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clock {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: clamp(1.1rem, 3.4vw, 1.9rem);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- controls */
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: 22px 0 12px;
+}
+
+.control-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.button,
+.select select {
+  height: 38px;
+  border-radius: 4px;
+  font: 600 0.9rem var(--sans);
+}
+
+.button {
+  padding: 0 14px;
+  border: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.select select {
+  appearance: none;
+  padding: 0 34px 0 12px;
+  border: 1px solid var(--line);
+  background: var(--panel)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23ffc400'/%3E%3C/svg%3E")
+    no-repeat right 12px center;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.segmented {
+  display: inline-flex;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel);
+}
+
+.segmented label {
+  position: relative;
+}
+
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.segmented span {
+  display: block;
+  padding: 6px 10px;
+  border-radius: 3px;
+  font: 600 0.82rem var(--mono);
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.segmented input:checked + span {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.segmented input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.note {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* --------------------------------------------------------------- statusbar */
+
+.statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 14px;
+  font: 600 0.75rem var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.statusbar .error {
+  color: var(--danger);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: -8px;
+}
+
+.dot.is-live {
+  background: var(--live);
+  box-shadow: 0 0 0 0 rgb(60 207 110 / 0.6);
+  animation: pulse 2s infinite;
+}
+
+.dot.is-down {
+  background: var(--muted);
+}
+
+@keyframes pulse {
+  70% {
+    box-shadow: 0 0 0 7px rgb(60 207 110 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(60 207 110 / 0);
+  }
+}
+
+/* ------------------------------------------------------------------ layout */
+
+.layout {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+
+.side {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+@media (min-width: 720px) and (max-width: 1099px) {
+  .side {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1100px) {
+  .page {
+    padding: 32px 32px 48px;
+  }
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
+  .side {
+    position: sticky;
+    top: 20px;
+  }
+}
+
+/* ------------------------------------------------------------------- board */
+
+.board {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 14px;
+}
+
+/* One column grid for the whole board; each row is a subgrid of it, so
+   split-flap cells size the columns and every row lines up with the header. */
+@media (min-width: 760px) {
+  .board {
+    display: grid;
+    grid-template-columns: max-content max-content max-content minmax(6em, 1fr) max-content max-content max-content max-content;
+  }
+  .board-row,
+  .board-message {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+}
+
+.board-row {
+  display: grid;
+  align-items: center;
+  column-gap: 16px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.board-head {
+  border-top: 0;
+  padding-block: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 0.72rem var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.board-row:not(.board-head) {
+  cursor: pointer;
+}
+
+.board-row:not(.board-head):hover {
+  background: #191919;
+}
+
+.board-row.is-selected {
+  background: #1f1b0c;
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+.board-row:focus-visible {
+  outline-offset: -2px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.c-alt,
+.c-speed,
+.c-dist {
+  text-align: right;
+}
+
+.board-head .c-alt,
+.board-head .c-speed,
+.board-head .c-dist {
+  text-align: right;
+}
+
+.c-from .flap-char,
+.c-to .flap-char {
+  color: var(--accent);
+}
+
+.c-to {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.board-head .c-to {
+  display: block;
+}
+
+.arrow {
+  color: var(--muted);
+}
+
+.c-airline {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-family: var(--sans);
+  line-height: 1.25;
+}
+
+.board-head.board-row .c-airline {
+  display: block;
+}
+
+.airline {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.92rem;
+}
+
+.type {
+  font: 500 0.78rem var(--mono);
+  color: var(--muted);
+}
+
+.status-ground .c-status .flap-char,
+.status-level .c-status .flap-char {
+  color: var(--muted);
+}
+
+.status-climbing .c-status .flap-char,
+.status-descending .c-status .flap-char {
+  color: var(--text);
+}
+
+.board-row.status-emergency {
+  background: #2a0d0b;
+}
+
+.status-emergency .c-status .flap-char {
+  background: var(--danger);
+  color: #fff;
+}
+
+.board-message {
+  display: grid;
+  padding: 40px 14px;
+  text-align: center;
+}
+
+.board-message > span {
+  grid-column: 1 / -1;
+}
+
+.board-message .flap-char {
+  color: var(--accent);
+}
+
+/* Split-flap characters: a dark tile with a hinge line, flipping on change. */
+
+.flap {
+  display: inline-flex;
+  gap: 2px;
+  perspective: 300px;
+  white-space: pre;
+}
+
+.flap-char {
+  position: relative;
+  display: inline-block;
+  min-width: 1.05em;
+  padding: 1px 0;
+  border-radius: 2px;
+  background: var(--tile);
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  transform-origin: 50% 50%;
+  animation: flip 360ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+
+.flap-char::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--tile-edge);
+}
+
+@keyframes flip {
+  0% {
+    transform: rotateX(90deg);
+    filter: brightness(1.8);
+  }
+  100% {
+    transform: rotateX(0deg);
+    filter: none;
+  }
+}
+
+/* --------------------------------------------------------------- phone board */
+
+@media (max-width: 759px) {
+  .board {
+    font-size: 13px;
+  }
+  .board-head {
+    display: none;
+  }
+  .board-row {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'flight from to alt'
+      'airline airline airline dist'
+      'status status status status';
+    gap: 6px 8px;
+    padding: 11px 12px;
+  }
+  .board-row:first-of-type,
+  .board-head + .board-row {
+    border-top: 0;
+  }
+  .c-flight {
+    grid-area: flight;
+  }
+  .c-from {
+    grid-area: from;
+  }
+  .c-to {
+    grid-area: to;
+  }
+  .c-alt {
+    grid-area: alt;
+    font-weight: 700;
+  }
+  .c-speed {
+    display: none;
+  }
+  .c-airline {
+    grid-area: airline;
+    flex-direction: row;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .c-dist {
+    grid-area: dist;
+    color: var(--muted);
+  }
+  .c-status {
+    grid-area: status;
+  }
+  /* Padding tiles make columns line up on wide boards; on a phone they only cost width. */
+  .flap-char.is-blank {
+    display: none;
+  }
+  .c-status .flap {
+    font-size: 11px;
+  }
+  .flap-char {
+    min-width: 0.95em;
+  }
+  .board-message {
+    padding: 32px 12px;
+  }
+}
+
+/* ------------------------------------------------------------------- radar */
+
+.radar {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.radar svg {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.radar-face {
+  fill: #0d0d0d;
+  stroke: var(--line);
+}
+
+.radar-ring {
+  fill: none;
+  stroke: #262626;
+  stroke-dasharray: 1.5 2;
+  stroke-width: 0.6;
+}
+
+.radar-ring-label {
+  fill: #6b6a64;
+  font: 500 4.6px var(--mono);
+}
+
+.radar-axis {
+  stroke: #1f1f1f;
+  stroke-width: 0.5;
+}
+
+.radar-compass {
+  fill: var(--accent);
+  font: 700 7px var(--mono);
+  text-anchor: middle;
+}
+
+.radar-you {
+  fill: var(--accent);
+}
+
+.radar-sweep {
+  animation: sweep 6s linear infinite;
+}
+
+@keyframes sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.blip {
+  cursor: pointer;
+}
+
+.blip-hit {
+  fill: transparent;
+}
+
+.blip-shape {
+  fill: var(--text);
+  transition: fill 150ms;
+}
+
+.blip.status-ground .blip-shape {
+  fill: #75746d;
+}
+
+.blip.status-emergency .blip-shape {
+  fill: var(--danger);
+}
+
+.blip:hover .blip-shape,
+.blip.is-selected .blip-shape {
+  fill: var(--accent);
+}
+
+.blip-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.8;
+}
+
+.blip-label {
+  fill: var(--text);
+  font: 600 4.8px var(--mono);
+  paint-order: stroke;
+  stroke: #0d0d0d;
+  stroke-width: 1.4px;
+  pointer-events: none;
+}
+
+.blip.is-selected .blip-label {
+  fill: var(--accent);
+}
+
+/* ----------------------------------------------------------------- details */
+
+.details {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.details-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+
+.eyebrow {
+  margin: 0;
+  font: 700 0.7rem var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.details h2 {
+  margin: 2px 0 0;
+  font: 700 1.9rem/1.1 var(--mono);
+  color: var(--accent);
+}
+
+.details-airline {
+  margin: 2px 0 0;
+}
+
+.icon-button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.details-route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 4px;
+}
+
+.details-route > div:last-child {
+  text-align: right;
+}
+
+.details-route .code {
+  display: block;
+  font: 700 1.6rem var(--mono);
+}
+
+.details-route .place {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+.route-line {
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--accent) 0 5px, transparent 5px 9px);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  margin: 16px 0;
+}
+
+.facts div {
+  min-width: 0;
+}
+
+.facts dt {
+  font: 700 0.68rem var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 2px 0 0;
+  font: 500 0.9rem var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.summary .facts {
+  margin-top: 0;
+}
+
+.summary p {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ footer */
+
+.footer {
+  margin-top: 36px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.footer p {
+  margin: 0 0 6px;
+}
+
+@media (max-width: 759px) {
+  .hide-sm {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flap-char,
+  .radar-sweep,
+  .dot.is-live {
+    animation: none;
+  }
+  .radar-sweep {
+    display: none;
+  }
+}
