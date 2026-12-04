@@ -12,7 +12,9 @@ import { FEEDS, parseAdsbdbRoute, routeUrl } from './feeds';
 import { dropOpenSkyToken } from './opensky-auth';
 
 const USER_AGENT = 'flight-display-web (+https://github.com/RohanKhatua/flight-display)';
-const UPSTREAM_TIMEOUT_MS = 8000;
+const UPSTREAM_TIMEOUT_MS = 5000;
+/** How long to leave a feed alone after it says 429 without a Retry-After. */
+const DEFAULT_COOLDOWN_S = 60;
 
 /** How long one area's aircraft stay fresh at the edge. Feeds update about once a second. */
 const AIRCRAFT_FRESH_S = 8;
@@ -47,6 +49,9 @@ export default {
 
 // ---------------------------------------------------------------------------
 // /api/aircraft?lat=51.47&lon=-0.45&radius=25
+
+/** When each feed may be asked again after a 429, per isolate. */
+const coolingUntil = new Map<string, number>();
 
 /** Upstream fetches in progress in this isolate, so simultaneous misses share one. */
 const inFlight = new Map<string, Promise<AircraftResponse | null>>();
@@ -99,10 +104,16 @@ async function aircraft(url: URL, env: Env, ctx: ExecutionContext): Promise<Resp
 
 async function fetchFeeds(env: Env, center: LatLon, radiusKm: number): Promise<AircraftResponse | null> {
   for (const feed of FEEDS) {
+    if ((coolingUntil.get(feed.source) ?? 0) > Date.now()) continue;
     try {
       const res = await upstream(feed.url(center, radiusKm), (await feed.auth?.(env)) ?? {});
       if (!res.ok) {
         console.warn(`${feed.source} answered ${res.status}`);
+        if (res.status === 429) {
+          const wait = Number(res.headers.get('retry-after'));
+          const seconds = Number.isFinite(wait) && wait > 0 ? Math.min(wait, 3600) : DEFAULT_COOLDOWN_S;
+          coolingUntil.set(feed.source, Date.now() + seconds * 1000);
+        }
         if (feed.source === 'opensky' && res.status === 401) dropOpenSkyToken();
         continue;
       }
