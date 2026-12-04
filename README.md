@@ -4,6 +4,8 @@
 
 A beautiful Python CLI tool that tracks nearby aircraft and displays them in an airport departure board style interface using real-time ADS-B data from the OpenSky Network. Now with **comprehensive configuration support** for complete customization!
 
+> **Try it in a browser:** [flights.rohankhatua.dev](https://flights.rohankhatua.dev) is a web version of this board, with a radar and flight routes. Its code is in [`web/`](web/).
+
 ## ✨ Features
 
 - 🌍 **Auto-location detection** - Automatically detects your location using IP geolocation

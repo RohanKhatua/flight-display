@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "flight-display",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-20",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "assets": {
+    // The React app. Only /api/* runs the Worker; everything else is a static file.
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "ratelimits": [
+    {
+      // Per client IP, per Cloudflare location. A browser polling every 10 s
+      // plus route lookups stays well under this.
+      "name": "API_RATE_LIMITER",
+      "namespace_id": "4272",
+      "simple": { "limit": 60, "period": 60 }
+    }
+  ],
+  "routes": [
+    {
+      // Workers Custom Domain: Cloudflare creates the DNS record and certificate
+      "pattern": "flights.rohankhatua.dev",
+      "custom_domain": true
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

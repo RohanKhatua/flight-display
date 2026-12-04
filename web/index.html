@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flight Display · aircraft overhead, live</title>
+    <meta name="description" content="A live airport departure board of the aircraft flying over you, from open ADS-B data." />
+    <meta name="theme-color" content="#0b0b0b" />
+    <meta property="og:title" content="Flight Display" />
+    <meta property="og:description" content="A live departure board of the aircraft flying over you." />
+    <meta property="og:url" content="https://flights.rohankhatua.dev" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Mona+Sans:wdth,wght@100..125,400..800&display=swap"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Flight Display needs JavaScript to fetch live aircraft positions.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
