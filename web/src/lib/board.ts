@@ -100,9 +100,12 @@ export function callsignsToLookUp(aircraft: Aircraft[], routes: RoutesResponse, 
 export function formatAltitude(a: Pick<Aircraft, 'altitudeFt' | 'onGround'>): string {
   if (a.onGround) return 'GND';
   if (a.altitudeFt === null) return '—';
+  // Barometric altitude reads slightly below zero on approach when the local
+  // pressure is high; the aircraft isn't underground.
+  const ft = Math.max(0, a.altitudeFt);
   // Above the transition altitude, altitudes are flight levels: hundreds of feet.
-  if (a.altitudeFt >= CRUISE_FT) return `FL${Math.round(a.altitudeFt / 100).toString().padStart(3, '0')}`;
-  return `${(Math.round(a.altitudeFt / 100) * 100).toLocaleString('en-US')} ft`;
+  if (ft >= CRUISE_FT) return `FL${Math.round(ft / 100).toString().padStart(3, '0')}`;
+  return `${(Math.round(ft / 100) * 100).toLocaleString('en-US')} ft`;
 }
 
 export function formatSpeed(kt: number | null): string {

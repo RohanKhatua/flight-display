@@ -74,6 +74,7 @@ describe('formatting', () => {
     expect(formatAltitude(base)).toBe('FL300');
     expect(formatAltitude({ altitudeFt: 4520, onGround: false })).toBe('4,500 ft');
     expect(formatAltitude({ altitudeFt: 0, onGround: true })).toBe('GND');
+    expect(formatAltitude({ altitudeFt: -100, onGround: false })).toBe('0 ft');
   });
 
   it('rounds vertical rate to 100 ft/min', () => {
