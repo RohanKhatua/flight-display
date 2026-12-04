@@ -20,6 +20,8 @@ export function useFlights(at: LatLon | null, radius: RadiusKm) {
   const [state, setState] = useState<FlightsState>({ data: null, error: null, updatedAt: null, nextAt: null });
   const [routes, setRoutes] = useState<RoutesResponse>({});
   const asked = useRef(new Set<string>());
+  /** One round of route lookups at a time, and at most one per poll. */
+  const round = useRef({ busy: false, startedAt: 0 });
 
   const lat = at?.lat;
   const lon = at?.lon;
@@ -75,8 +77,10 @@ export function useFlights(at: LatLon | null, radius: RadiusKm) {
 
   // Look up routes for callsigns on the board that we haven't asked about yet.
   useEffect(() => {
-    // Nearest first, two batches at a time; a busy sky fills in over a few polls
-    // instead of bursting past the API's rate limit.
+    // Nearest first, two batches per poll; a busy sky fills in over a few
+    // polls instead of bursting past the API's rate limit. Without the gate,
+    // each batch's result would update routes and start the next round at once.
+    if (round.current.busy || Date.now() - round.current.startedAt < REFRESH_MS - 1000) return;
     const nearest = [...rows].sort((a, b) => a.distanceKm - b.distanceKm);
     const wanted = callsignsToLookUp(nearest, routes, asked.current).slice(0, 2 * MAX_ROUTE_LOOKUPS);
     if (wanted.length === 0) return;
@@ -85,7 +89,8 @@ export function useFlights(at: LatLon | null, radius: RadiusKm) {
     const batches: string[][] = [];
     for (let i = 0; i < wanted.length; i += MAX_ROUTE_LOOKUPS) batches.push(wanted.slice(i, i + MAX_ROUTE_LOOKUPS));
 
-    for (const batch of batches) {
+    round.current = { busy: true, startedAt: Date.now() };
+    const lookups = batches.map((batch) =>
       fetchRoutes(batch)
         .then((found) => {
           setRoutes((r) => ({ ...r, ...found }));
@@ -94,8 +99,11 @@ export function useFlights(at: LatLon | null, radius: RadiusKm) {
         })
         .catch(() => {
           for (const c of batch) asked.current.delete(c);
-        });
-    }
+        }),
+    );
+    void Promise.allSettled(lookups).then(() => {
+      round.current.busy = false;
+    });
     // Not aborted on cleanup: a route found for one area is still right for the next.
   }, [rows, routes]);
 
